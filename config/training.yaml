@@ -1,0 +1,53 @@
+# Settings for `run.bat` / `run.sh`. Any of them can be changed for one run with
+#   --set section.key=value
+
+data:
+  # The skyblue-collect database. It is only ever read, also while the collector is running.
+  # Relative paths start from this project's folder.
+  db: ../skyblue-collect/follows.db
+  # all  = every collected user
+  # walk = only users collected by the random walks (less biased toward the seeds, but fewer)
+  users: all
+  # Leave out users who follow more accounts than this (null = keep everyone the collector kept).
+  max_follows: null
+  # Processes that read the database in parallel.
+  readers: 8
+
+corpus:
+  # An account becomes an entity when at least this many sampled users follow it.
+  # The paper used 350 of 1.3M users.
+  min_followers: 50
+  # Share of users kept out of training and used only to measure quality.
+  holdout: 0.02
+
+train:
+  dim: 100
+  epochs: 10
+  # Co-followed accounts drawn for every followed account, in every epoch.
+  contexts: 8
+  # N in the paper: weight of the negative term per positive pair. The paper says 20, its published
+  # settings say 5; on this data 5 scored better.
+  negatives: 5
+  # Negatives drawn per batch and shared by the whole batch.
+  shared_negatives: 2048
+  batch_size: 16384
+  lr: 0.01
+  # Popular accounts are down-sampled, as in word2vec (paper: 1e-5).
+  subsample: 1.0e-5
+  seed: 1
+  # auto = GPU if there is one
+  device: auto
+
+metadata:
+  # Look up current handles, names and bios in Bluesky's public API (no login needed).
+  fetch: true
+  # Profiles fetched by an earlier run are reused for this many days.
+  max_age_days: 30
+  workers: 8
+
+output:
+  models: models
+  work: work
+  # A model only becomes "latest" if it separates held-out follows from equally popular
+  # accounts at least this well (0.5 = chance).
+  min_auc: 0.7

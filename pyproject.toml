@@ -1,0 +1,44 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "bluesky-socialvec"
+version = "0.1.0"
+description = "Social embeddings of popular Bluesky accounts, learned from who follows whom."
+readme = "README.md"
+requires-python = ">=3.10,<3.14"
+dependencies = [
+    "click>=8.1",
+    "numpy>=1.26",
+    "pandas>=2.0",
+    "pyarrow>=14",
+]
+
+[project.optional-dependencies]
+# Everything needed to build new embeddings from follows.db.
+train = ["torch>=2.6", "pyyaml>=6"]
+classifier = ["scikit-learn>=1.4"]
+api = ["flask>=3"]
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-xdist>=3.6"]
+
+[project.scripts]
+bluesky-socialvec = "bluesky_socialvec.cli:main"
+bluesky-socialvec-train = "bluesky_socialvec.training.pipeline:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bluesky_socialvec"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+# CUDA 12.6 builds: the newest ones that still support older GPUs such as the TITAN V.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu126", marker = "sys_platform != 'darwin'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true

@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SocialVec explorer</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  color-scheme: light dark;
+  --sky: light-dark(#dfebf6, #0f1d33);
+  --surface: light-dark(#f7fbff, #182a45);
+  --ink: light-dark(#12233d, #e8f0fa);
+  --muted: light-dark(#47597a, #a3b5cf);
+  --line: light-dark(#b4c8de, #36496a);
+  --blue: light-dark(#0b5cc4, #7db4ff);
+  --sun: light-dark(#f5a800, #ffc13d);
+  --error: light-dark(#a3221a, #ffa79e);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--sky); color: var(--ink);
+       font: 15px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+main, header, footer { max-width: 1280px; margin: 0 auto; padding: 0 24px; }
+header { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: baseline; padding-top: 20px; }
+h1, h2 { font-family: Bahnschrift, "DIN Alternate", "Segoe UI", sans-serif; font-weight: 600; margin: 0; }
+h1 { font-size: 24px; }
+h2 { font-size: 18px; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.muted { color: var(--muted); }
+a { color: var(--blue); }
+footer { font-size: 13px; padding-bottom: 24px; }
+footer p { max-width: 80ch; }
+[hidden] { display: none !important; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; margin: 16px 0 12px; }
+.controls label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+.controls input, .controls select { height: 44px; padding: 0 12px; border: 1px solid var(--line);
+  border-radius: 6px; background: var(--surface); }
+.search { position: relative; flex: 1 1 360px; }
+.search input { width: 100%; font-size: 17px; }
+#options { position: absolute; z-index: 5; top: 100%; left: 0; right: 0; margin: 4px 0 0; padding: 4px; list-style: none;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 6px; max-height: min(560px, 70vh); overflow: auto; }
+#options li { padding: 7px 10px; border-radius: 4px; cursor: pointer; }
+#options li[aria-selected=true] { background: var(--sky); }
+
+#picked { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
+#picked li { display: flex; align-items: center; background: var(--sun); color: #12233d; border-radius: 20px; padding-left: 14px; }
+#picked button { border: 0; background: none; width: 34px; height: 34px; border-radius: 50%; font-size: 18px; line-height: 1; }
+#message { margin: 0 0 14px; }
+#message.error { color: var(--error); font-weight: 600; }
+
+#start button { margin: 10px 8px 0 0; padding: 8px 14px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
+#results { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 28px; align-items: start; padding-bottom: 40px; }
+#results.loading { opacity: .5; }
+#map { width: 100%; height: auto; display: block; }
+#map .ring { fill: none; stroke: var(--line); }
+#map .tick { fill: var(--muted); font-size: 12px; }
+#map .spoke { stroke: var(--line); }
+#map .centre { fill: var(--sun); }
+#map .dot { fill: var(--blue); }
+#map .name { fill: var(--ink); font-size: 14px; }
+#map .tick, #map .name { paint-order: stroke; stroke: var(--sky); stroke-width: 4px; stroke-linejoin: round; }
+#map .point { cursor: pointer; }
+#map .hit { fill: transparent; }
+#map .on .dot { stroke: var(--sun); stroke-width: 4; }
+#map .on .name { font-weight: 700; }
+
+#list { margin: 10px 0 0; padding: 0; list-style: none; }
+#list li { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; border-bottom: 1px solid var(--line); }
+#list li.on { background: var(--surface); }
+.go { min-width: 0; padding: 9px 8px; text-align: left; border: 0; background: none;
+  display: grid; grid-template-columns: minmax(0, 1fr) 90px 44px; gap: 12px; align-items: center; }
+.who { min-width: 0; }
+.who span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who .title { font-weight: 600; }
+.who .sub { font-size: 13px; color: var(--muted); }
+.bar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--blue); }
+.score { font-variant-numeric: tabular-nums; text-align: right; }
+.side { display: flex; gap: 6px; align-items: center; padding-right: 6px; }
+.side a { color: var(--blue); font-size: 13px; padding: 8px 4px; }
+.side button { height: 32px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); font-size: 13px; }
+
+#compare { margin-bottom: 24px; overflow-x: auto; }
+#compare table { border-collapse: separate; border-spacing: 3px; margin-top: 8px; }
+#compare th { font-weight: 600; text-align: left; padding: 6px 10px; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#compare td { text-align: center; padding: 6px 14px; border-radius: 4px; background: var(--surface); font-variant-numeric: tabular-nums; }
+@media (max-width: 860px) {
+  main, header, footer { padding-left: 14px; padding-right: 14px; }
+  #results { grid-template-columns: minmax(0, 1fr); }
+  .go { grid-template-columns: minmax(0, 1fr) 44px; }
+  .bar { display: none; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>SocialVec explorer</h1>
+  <span class="muted" id="model"></span>
+</header>
+<main>
+  <div class="controls">
+    <div class="search">
+      <label for="query">Add an account by name or handle</label>
+      <input id="query" type="text" autocomplete="off" spellcheck="false" autofocus role="combobox"
+             aria-expanded="false" aria-controls="options" aria-autocomplete="list">
+      <ul id="options" role="listbox" aria-label="Matching accounts" hidden></ul>
+    </div>
+    <div>
+      <label for="topn">Show</label>
+      <select id="topn"><option value="10">10 most similar</option><option value="25">25 most similar</option>
+        <option value="50">50 most similar</option><option value="100">100 most similar</option></select>
+    </div>
+    <div>
+      <label for="min">Followed in the sample by</label>
+      <select id="min"><option value="0">any number</option><option value="200">200 or more</option>
+        <option value="1000">1,000 or more</option><option value="5000">5,000 or more</option></select>
+    </div>
+  </div>
+  <ul id="picked" aria-label="Chosen accounts"></ul>
+  <p id="message" role="status" hidden></p>
+  <section id="start" hidden>
+    <h2>Pick an account to see who it is close to</h2>
+    <p class="muted">Accounts are close when the same people follow them. These are the most followed in the model:</p>
+    <div id="popular"></div>
+  </section>
+  <section id="compare" hidden>
+    <h2>How similar they are to each other</h2>
+    <table id="matrix"></table>
+  </section>
+  <div id="results" hidden>
+    <section>
+      <h2 id="heading"></h2>
+      <svg id="map" viewBox="0 0 720 560" role="img" aria-label="Map of the most similar accounts, also given in the list"></svg>
+      <p class="muted">Nearer the centre means more similar; rings show the score. Accounts next to each other around
+        the circle tend to resemble each other. Select one to move there, or point at an unlabelled dot for its name.</p>
+    </section>
+    <section>
+      <h2>Ranked by similarity</h2>
+      <ol id="list"></ol>
+    </section>
+  </div>
+</main>
+<!-- website -->
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const FOLLOWS = "follows:";
+let options = [], active = -1, searchRun = 0, exploreRun = 0, typing;
+
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) k in node ? node[k] = v : node.setAttribute(k, v);
+  node.append(...children);
+  return node;
+}
+function svg(tag, attributes, text) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attributes)) node.setAttribute(k, v);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+const clean = s => (s || "").replace(/\s+/g, " ").trim();
+const knownHandle = a => a.handle && a.handle !== "handle.invalid";
+const title = a => clean(a.name) || (knownHandle(a) ? a.handle : a.did);
+const short = (s, n) => [...s].length > n ? [...s].slice(0, n - 1).join("") + "…" : s;
+const count = n => Number(n).toLocaleString("en");
+
+// On the website (see web.py) the model runs in this page; otherwise the Python server answers.
+const LOADING = "Loading the model";
+const website = window.WEBSITE && loadModel(WEBSITE, part =>
+  say(part < 1 ? `${LOADING} (${Math.round(WEBSITE.bytes / 1e6)} MB, once): ${Math.floor(part * 100)}%` : `${LOADING}…`));
+website?.then(() => { if ($("message").textContent.startsWith(LOADING)) say(""); }, () => {});
+
+async function get(path, params) {
+  if (website) return (await website)(path, params);
+  let response;
+  try { response = await fetch(path + "?" + new URLSearchParams(params)); }
+  catch { throw new Error("The explorer is not running any more. Start it again and reload this page."); }
+  const data = await response.json().catch(() => ({error: `The explorer failed (${response.status}). Its window shows why.`}));
+  if (!response.ok) throw new Error(data.error);
+  return data;
+}
+function say(text, isError = false) {
+  $("message").hidden = !text;
+  $("message").textContent = text;
+  $("message").classList.toggle("error", isError);
+}
+
+// The address bar holds the state, so Back, reload and bookmarks work.
+function state() {
+  const p = new URLSearchParams(location.search);
+  return {accounts: p.getAll("account"), topn: p.get("topn") || "10", min: p.get("min_followers") || "0"};
+}
+function go(change) {
+  const s = {...state(), ...change};
+  const p = new URLSearchParams(s.accounts.map(a => ["account", a]));
+  if (s.topn !== "10") p.set("topn", s.topn);
+  if (s.min !== "0") p.set("min_followers", s.min);
+  history.pushState(null, "", p.size ? "?" + p : location.pathname);
+  render();
+}
+const add = key => go({accounts: [...new Set([...state().accounts, key])]});
+
+async function render() {
+  const s = state(), run = ++exploreRun;
+  for (const [id, value] of [["topn", s.topn], ["min", s.min]]) {
+    if (![...$(id).options].some(o => o.value === value)) $(id).append(el("option", {value, textContent: value}));
+    $(id).value = value;
+  }
+  say("");
+  $("start").hidden = s.accounts.length > 0;
+  if (!s.accounts.length) {
+    $("picked").replaceChildren();
+    $("results").hidden = $("compare").hidden = true;
+    document.title = "SocialVec explorer";
+    return;
+  }
+  if (s.accounts.some(a => a.startsWith(FOLLOWS))) say("Looking up who they follow on Bluesky…");
+  $("results").classList.add("loading");
+  try {
+    const data = await get("explore", [...s.accounts.map(a => ["account", a]), ["topn", s.topn], ["min_followers", s.min]]);
+    if (run !== exploreRun) return;
+    say(data.similar.length ? "" : "No accounts are followed that much. Choose a lower number.");
+    drawPicked(data.picked);
+    drawCompare(data);
+    drawMap(data);
+    drawList(data.similar);
+    $("results").hidden = !data.similar.length;
+  } catch (e) {
+    if (run !== exploreRun) return;
+    drawPicked(s.accounts.map(key => ({key, name: key.replace(FOLLOWS, "")})));
+    $("results").hidden = $("compare").hidden = true;
+    say(e.message, true);
+  } finally {
+    if (run === exploreRun) $("results").classList.remove("loading");
+  }
+}
+
+const label = a => a.based_on ? `Who ${a.handle} follows (${count(a.based_on)} in the model)` : title(a);
+
+function drawPicked(picked) {
+  $("picked").replaceChildren(...picked.map(a => el("li", {title: a.handle || ""}, short(label(a), 60),
+    el("button", {type: "button", textContent: "×", ariaLabel: `Remove ${label(a)}`,
+                  onclick: () => go({accounts: state().accounts.filter((_, i) => i !== picked.indexOf(a))})}))));
+}
+
+function drawCompare({picked, matrix}) {
+  $("compare").hidden = picked.length < 2;
+  if (picked.length < 2) return;
+  const name = a => a.based_on ? `${a.handle}'s follows` : title(a);
+  $("matrix").replaceChildren(
+    el("tr", {}, el("td", {style: "background:none"}), ...picked.map(a => el("th", {scope: "col", title: name(a)}, name(a)))),
+    ...picked.map((a, i) => el("tr", {}, el("th", {scope: "row", title: name(a)}, name(a)),
+      ...matrix[i].map((v, j) => {
+        const cell = el("td", {}, i === j ? "" : v.toFixed(2));
+        if (i !== j) cell.style.background = `color-mix(in srgb, var(--blue) ${Math.round(Math.max(0, v) * 45)}%, var(--surface))`;
+        return cell;
+      }))));
+}
+
+function highlight(key, on) {
+  for (const node of document.querySelectorAll("[data-key]")) if (node.dataset.key === key) node.classList.toggle("on", on);
+}
+function linkHover(node, key) {
+  node.dataset.key = key;
+  node.addEventListener("mouseenter", () => highlight(key, true));
+  node.addEventListener("mouseleave", () => highlight(key, false));
+}
+
+function drawMap({picked, similar}) {
+  const heading = picked.length > 1 ? `Closest to these ${picked.length} together`
+    : picked[0].based_on ? `Closest to who ${picked[0].handle} follows` : `Closest to ${title(picked[0])}`;
+  $("heading").textContent = short(heading, 70);
+  document.title = `${heading} | SocialVec explorer`;
+  const map = $("map"), cx = 360, cy = 280, inner = 75, outer = 245;
+  map.replaceChildren();
+  if (!similar.length) return;
+  const scores = similar.map(a => a.similarity), high = Math.max(...scores), low = Math.min(...scores);
+  const span = Math.max(high - low, 0.02);
+  const radius = v => inner + (high - v) / span * (outer - inner);
+
+  const step = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5].find(s => span / s <= 4) || 0.5;
+  const taken = [[cx - 30, cy - 30, cx + 30, cy + 30]];
+  const ticks = [];
+  for (let k = Math.floor(high / step + 1e-9); k * step >= low - 1e-9; k--) {
+    const r = radius(k * step);
+    map.append(svg("circle", {class: "ring", cx, cy, r}));
+    ticks.push(svg("text", {class: "tick", x: cx, y: cy - r + 4, "text-anchor": "middle"}, (k * step).toFixed(2)));
+    taken.push([cx - 16, cy - r - 9, cx + 16, cy - r + 7]);
+  }
+  // Half a step off the vertical, where the ring labels are.
+  const place = similar.map(a => {
+    const angle = (a.position + 0.5) / similar.length * 2 * Math.PI - Math.PI / 2, r = radius(a.similarity);
+    return {a, x: cx + r * Math.cos(angle), y: cy + r * Math.sin(angle)};
+  });
+  for (const {x, y} of place) {
+    map.append(svg("line", {class: "spoke", x1: cx, y1: cy, x2: x, y2: y}));
+    taken.push([x - 7, y - 7, x + 7, y + 7]);
+  }
+  map.append(...ticks, svg("circle", {class: "centre", cx, cy, r: 18}));
+
+  const measure = document.createElement("canvas").getContext("2d");
+  measure.font = "14px 'Segoe UI', system-ui, sans-serif";
+  for (const {a, x, y} of place) {  // best match first, so it is the last to lose its label
+    const point = svg("g", {class: "point"});
+    point.append(svg("title", {}, `${title(a)}\n${knownHandle(a) ? a.handle : a.did}\nSimilarity ${a.similarity.toFixed(3)}`),
+                 svg("circle", {class: "hit", cx: x, cy: y, r: 14}), svg("circle", {class: "dot", cx: x, cy: y, r: 7}));
+    const text = short(title(a), 24), w = measure.measureText(text).width + 6;
+    const right = ["start", x + 12, y + 5, [x + 10, y - 9, x + 12 + w, y + 9]];
+    const left = ["end", x - 12, y + 5, [x - 12 - w, y - 9, x - 10, y + 9]];
+    const above = ["middle", x, y - 13, [x - w / 2, y - 27, x + w / 2, y - 9]];
+    const below = ["middle", x, y + 23, [x - w / 2, y + 9, x + w / 2, y + 27]];
+    const free = ([, , , b]) => b[0] >= 0 && b[2] <= 720 && b[1] >= 0 && b[3] <= 560
+      && !taken.some(t => b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1]);
+    const spot = (x >= cx ? [right, y < cy ? above : below, left] : [left, y < cy ? above : below, right]).find(free);
+    if (spot) {
+      taken.push(spot[3]);
+      point.append(svg("text", {class: "name", x: spot[1], y: spot[2], "text-anchor": spot[0]}, text));
+    }
+    point.addEventListener("click", () => go({accounts: [a.key]}));
+    linkHover(point, a.key);
+    map.append(point);
+  }
+}
+
+function drawList(similar) {
+  $("list").replaceChildren(...similar.map(a => {
+    const bar = el("i");
+    bar.style.width = `${Math.max(0, a.similarity) * 100}%`;
+    const sub = `${knownHandle(a) ? a.handle : a.did}, ${count(a.sample_followers)} in sample`;
+    const row = el("li", {},
+      el("button", {type: "button", className: "go", title: clean(a.description), onclick: () => go({accounts: [a.key]})},
+        el("span", {className: "who"}, el("span", {className: "title"}, title(a)), el("span", {className: "sub"}, sub)),
+        el("span", {className: "bar"}, bar),
+        el("span", {className: "score"}, a.similarity.toFixed(3))),
+      el("span", {className: "side"},
+        el("a", {href: `https://bsky.app/profile/${a.did}`, target: "_blank", rel: "noopener noreferrer",
+                 ariaLabel: `${title(a)} on Bluesky`}, "Profile"),
+        el("button", {type: "button", ariaLabel: `Add ${title(a)}`, title: "Combine and compare with the chosen accounts",
+                      onclick: () => add(a.key)}, "Add")));
+    linkHover(row, a.key);
+    return row;
+  }));
+}
+
+// --- search box ---------------------------------------------------------------------------
+
+function closeOptions() {
+  searchRun++;
+  clearTimeout(typing);
+  options = []; active = -1;
+  $("options").hidden = true;
+  $("query").setAttribute("aria-expanded", "false");
+  $("query").removeAttribute("aria-activedescendant");
+}
+function choose(i) {
+  const {key} = options[i];
+  $("query").value = "";
+  closeOptions();
+  add(key);
+}
+function activate(i) {
+  active = i;
+  [...$("options").children].forEach((li, j) => li.setAttribute("aria-selected", j === i));
+  $("query").setAttribute("aria-activedescendant", `option-${i}`);
+  $("options").children[i].scrollIntoView({block: "nearest"});
+}
+async function search() {
+  const text = $("query").value.trim().replace(/^@/, ""), run = ++searchRun;
+  if (!text) return closeOptions();
+  let found;
+  try { found = await get("search", {text, topn: 7}); }
+  catch (e) { return say(e.message, true); }
+  if (run !== searchRun) return;
+  options = found.map(a => ({key: a.key, main: title(a), sub: `${knownHandle(a) ? a.handle : a.did}, ${count(a.sample_followers)} in sample`}));
+  if (/^(did:[\w:.%-]+|[a-z0-9-]+(\.[a-z0-9-]+)*)$/i.test(text)) {
+    const handle = text.includes(".") || text.startsWith("did:") ? text : `${text}.bsky.social`;
+    options.push({key: FOLLOWS + handle, main: `Use who ${handle} follows`, sub: "For any Bluesky user. Looks up their follows online."});
+  }
+  if (!options.length) { closeOptions(); return say(`No account matches “${text}”.`); }
+  say("");
+  $("options").replaceChildren(...options.map((o, i) => el("li", {
+    id: `option-${i}`, role: "option", className: "who", onmousedown: e => { e.preventDefault(); choose(i); }},
+    el("span", {className: "title"}, o.main), el("span", {className: "sub"}, o.sub))));
+  $("options").hidden = false;
+  $("query").setAttribute("aria-expanded", "true");
+  activate(0);
+}
+$("query").addEventListener("input", () => {
+  searchRun++; options = [];  // Enter must not pick a match for the previous text
+  clearTimeout(typing);
+  typing = setTimeout(search, 120);
+});
+$("query").addEventListener("blur", closeOptions);
+$("query").addEventListener("keydown", async e => {
+  if (e.key === "Escape") closeOptions();
+  else if (e.key === "Enter") {
+    if (!options.length) { clearTimeout(typing); await search(); }
+    if (options.length) choose(Math.max(active, 0));
+  } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && options.length) {
+    e.preventDefault();
+    activate((active + (e.key === "ArrowDown" ? 1 : options.length - 1)) % options.length);
+  }
+});
+$("topn").addEventListener("change", e => go({topn: e.target.value}));
+$("min").addEventListener("change", e => go({min: e.target.value}));
+addEventListener("popstate", render);
+
+get("info", {}).then(i => $("model").textContent = `${count(i.accounts)} accounts in model ${i.model}`).catch(e => say(e.message, true));
+get("search", {text: "", topn: 12}).then(found => $("popular").replaceChildren(...found.map(a =>
+  el("button", {type: "button", onclick: () => add(a.key)}, short(title(a), 40))))).catch(() => {});
+render();
+</script>
+</body>
+</html>

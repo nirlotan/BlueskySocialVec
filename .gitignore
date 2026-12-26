@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.egg-info/
+dist/
+# intermediate training data (contains the sampled users' follow lists)
+work/
+# trained models: large, reproducible with run.bat / run.sh
+models/
+web/
+# local editor and Claude Code settings
+.claude/
+.vercel/
+.env*
+*.db
