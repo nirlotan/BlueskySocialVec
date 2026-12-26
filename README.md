@@ -1,6 +1,6 @@
 # Bluesky SocialVec
 
-**Social embeddings of 177,216 popular Bluesky accounts, learned from who follows whom.**
+**Social embeddings of 205,269 popular Bluesky accounts, learned from who follows whom.**
 
 **[Try it in your browser: bluesky-socialvec.vercel.app](https://bluesky-socialvec.vercel.app)**
 
@@ -94,7 +94,7 @@ sv["aoc.bsky.social"]                # 100-dimensional vector; also sv["aoc"] or
 sv.get_similar("nytimes.com", topn=5)
 sv.get_similar(["xkcd.com", "esa.int"])         # similar to the average of several
 sv.get_similar("npr.org", min_followers=500)    # hide accounts that few sampled users follow
-sv.get_similarity("npr.org", "pbs.org")         # cosine similarity: 0.75
+sv.get_similarity("npr.org", "pbs.org")         # cosine similarity: 0.74
 sv.search("astronom")                # find accounts by handle or name
 ```
 
@@ -129,7 +129,7 @@ The online lookup uses Bluesky's public API and needs no login.
 This is the paper's political orientation score. It needs no labels, only two anchors:
 
 ```python
-sv.get_orientation("newsmax.com", toward="jd-vance-1", away_from="barackobama")    # 0.36; > 0: closer to Vance
+sv.get_orientation("newsmax.com", toward="jd-vance-1", away_from="barackobama")    # 0.33; > 0: closer to Vance
 ```
 
 ### Trait classifiers
@@ -160,11 +160,11 @@ The first one prints:
 
 ```
  similarity             handle                name  sample_followers
-   0.966197 washingtonpost.com The Washington Post             14388
-   0.932187            cnn.com                 CNN             11550
-   0.908113    theguardian.com        The Guardian             16483
-   0.898581      bloomberg.com      Bloomberg News             10310
-   0.883350       politico.com            Politico             11514
+   0.951347 washingtonpost.com The Washington Post             15528
+   0.924190            cnn.com                 CNN             12299
+   0.897077      bloomberg.com      Bloomberg News             10959
+   0.886984    theguardian.com        The Guardian             17858
+   0.886788       politico.com            Politico             12222
 ```
 
 `--model NAME` uses another model, and `--help` after any command lists its options.
@@ -189,7 +189,7 @@ resemble each other side by side.
 again after training to update the site. It needs Node.js, and a Vercel account you sign in to once with
 `npx vercel login`. For another host, `uv run bluesky-socialvec export-web FOLDER` writes the plain files.
 
-There is no server: the model (about 23 MB) is downloaded to the visitor's browser and runs there. The vectors are
+There is no server: the model (about 27 MB) is downloaded to the visitor's browser and runs there. The vectors are
 rounded to 8 bits, which changed scores by up to 0.004 in a comparison of 120 lookups with the Python library, and may
 swap accounts that are nearly tied. Handles, names and vectors of the accounts in the model are public on such a site;
 the sampled users' follow lists are not part of it.
@@ -249,7 +249,7 @@ That is also all it takes to train again when the data has grown. The command re
 `models/<date-time>/`. The library then uses it by default. Older models stay, and can still be loaded by name. If the new
 model scores below `output.min_auc` on the quality check, it is saved but the previous one stays the default.
 
-A CUDA GPU is used if there is one. With 103,000 users and 67.6 million follows, training took under 4 minutes on a
+A CUDA GPU is used if there is one. With 126,000 users and 75.3 million follows, training took under 5 minutes on a
 TITAN V. The first run also looks up the names of all accounts in Bluesky's public API, about 5 minutes; they are kept
 in `work/profiles.parquet` for 30 days. If the database is on a spinning disk and hasn't been read recently, add a
 minute or two.
@@ -266,7 +266,7 @@ The settings to know:
 - `data.users`: `all`, or `walk` to use only users found by the collector's random walks. Those stand for active
   Bluesky users at large, while our older seed crawl leans toward its seeds.
 - `corpus.min_followers`: how many of the sampled users must follow an account for it to get an embedding (50). The
-  paper used 350, for a sample 13 times larger. Raise it with more data, for a smaller and less noisy set.
+  paper used 350, for a sample 10 times larger. Raise it with more data, for a smaller and less noisy set.
 
 ## How it works
 
@@ -282,27 +282,27 @@ The settings to know:
 ## How good are the embeddings?
 
 Every run keeps 2% of the users out of training. A fifth of each one's follows is hidden, the user is represented by
-the average of the rest, and the hidden follows should be close to it. First model: 24 December 2026, 103,072 users,
-177,216 entities, 1,809 held-out users.
+the average of the rest, and the hidden follows should be close to it. Current model: 26 December 2026, 125,563 users,
+205,269 entities, 2,189 held-out users.
 
 | | Model | Reference |
 |---|---|---|
-| A hidden follow scores above an equally popular account the user doesn't follow (AUC) | **0.85** | 0.50 by chance |
-| Hidden follows found among the 100 closest accounts | **27.5%** | 14.7% suggesting the 100 most followed |
+| A hidden follow scores above an equally popular account the user doesn't follow (AUC) | **0.87** | 0.50 by chance |
+| Hidden follows found among the 100 closest accounts | **26.9%** | 12.4% suggesting the 100 most followed |
 
 The paper's second experiment, `get_orientation` of news outlets, here between JD Vance and Barack Obama:
 
 | Outlet | Score | | Outlet | Score |
 |---|---|---|---|---|
-| Mother Jones | -0.36 | | Wall Street Journal | -0.08 |
-| NPR | -0.30 | | The Hill | 0.00 |
-| MS NOW | -0.29 | | New York Post | +0.08 |
-| New York Times | -0.19 | | National Review | +0.11 |
-| CNN | -0.18 | | Fox News (bridged account) | +0.27 |
-| Washington Post | -0.15 | | Newsmax | +0.36 |
+| Mother Jones | -0.34 | | The Hill | -0.06 |
+| MS NOW | -0.26 | | Wall Street Journal | -0.01 |
+| NPR | -0.22 | | New York Post | +0.11 |
+| New York Times | -0.14 | | National Review | +0.13 |
+| CNN | -0.14 | | Fox News (bridged account) | +0.23 |
+| Washington Post | -0.13 | | Newsmax | +0.33 |
 
 The order is sensible, but this is an illustration and not a benchmark: it was not compared with survey data, and the
-right-leaning outlets have few followers in the sample (70 to 331, against thousands for the others).
+right-leaning outlets have few followers in the sample (72 to 346, against thousands for the others).
 
 ## Differences from the original SocialVec
 

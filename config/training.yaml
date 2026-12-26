@@ -4,7 +4,7 @@
 data:
   # The skyblue-collect database. It is only ever read, also while the collector is running.
   # Relative paths start from this project's folder.
-  db: ../skyblue-collect/follows.db
+  db: C:/code/skyblue-collect/follows.db
   # all  = every collected user
   # walk = only users collected by the random walks (less biased toward the seeds, but fewer)
   users: all
