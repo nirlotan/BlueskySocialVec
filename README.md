@@ -34,6 +34,7 @@ new code. With it you can:
 - [Limits and responsible use](#limits-and-responsible-use)
 - [Development](#development)
 - [Citation](#citation)
+- [License](#license)
 
 ## What is in this repository
 
@@ -350,3 +351,7 @@ The method comes from this paper:
   year    = {2021}
 }
 ```
+
+## License
+
+[MIT](LICENSE)

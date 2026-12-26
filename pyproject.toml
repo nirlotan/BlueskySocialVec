@@ -7,6 +7,8 @@ name = "bluesky-socialvec"
 version = "0.1.0"
 description = "Social embeddings of popular Bluesky accounts, learned from who follows whom."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.10,<3.14"
 dependencies = [
     "click>=8.1",
